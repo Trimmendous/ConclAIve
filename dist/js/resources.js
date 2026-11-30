@@ -13,7 +13,18 @@ window.Resources = (function () {
   // Typical peak memory of one non-interactive turn, per CLI, in MB. These are
   // deliberately conservative: a turn holds the CLI runtime plus the whole
   // conversation context, well above the CLI's bare start-up footprint.
-  const PROCESS_MB = { 'claude-code': 400, opencode: 350, codex: 250 };
+  // Ollama's own process is just `curl`, but every member talking at once
+  // makes the local server hold another context (KV cache) in memory, on top
+  // of the model weights it loads once.
+  const PROCESS_MB = {
+    'claude-code': 400,
+    opencode: 350,
+    codex: 250,
+    gemini: 350,
+    copilot: 350,
+    antigravity: 350,
+    ollama: 500,
+  };
   const DEFAULT_PROCESS_MB = 400;
 
   // Codebase mode adds file reads and search helpers (ripgrep) to each turn.

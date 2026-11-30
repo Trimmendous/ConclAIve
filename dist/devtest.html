@@ -30,6 +30,10 @@
       <option value="codex">Codex</option>
       <option value="opencode">OpenCode</option>
       <option value="claude-code">Claude Code</option>
+      <option value="gemini">Gemini CLI</option>
+      <option value="copilot">GitHub Copilot</option>
+      <option value="antigravity">Antigravity</option>
+      <option value="ollama">Ollama</option>
     </select>
     <input id="model" value="gpt-5.6-terra" aria-label="Model id" />
     <select id="who">
@@ -65,6 +69,10 @@
       codex: 'gpt-5.6-terra',
       opencode: 'openai/gpt-5.6-terra',
       'claude-code': 'sonnet',
+      gemini: 'auto',
+      copilot: 'auto',
+      antigravity: 'gemini-3.8-flash-medium',
+      ollama: 'llama3.2',
     }[$('harness').value];
   };
 

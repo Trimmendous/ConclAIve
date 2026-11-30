@@ -66,6 +66,7 @@ window.Bridge = (function () {
       kill: (agentId) => invoke('agent_kill', { agentId }),
       killAll: () => invoke('agent_kill_all'),
       harnessStatus: () => invoke('harness_status'),
+      ollamaModels: () => invoke('ollama_models'),
       systemResources: () => invoke('system_resources'),
     };
   })();
@@ -240,7 +241,18 @@ window.Bridge = (function () {
       },
       // The mock can stand in for any CLI, so every harness counts as installed.
       harnessStatus() {
-        return Promise.resolve({ codex: true, opencode: true, 'claude-code': true });
+        return Promise.resolve({
+          codex: true,
+          opencode: true,
+          'claude-code': true,
+          gemini: true,
+          copilot: true,
+          antigravity: true,
+          ollama: true,
+        });
+      },
+      ollamaModels() {
+        return Promise.resolve(['llama3.2:latest']);
       },
       // A roomy machine by default. `?mem=<MB>` fakes the free memory so the
       // strain warning can be exercised without a struggling computer.
@@ -268,6 +280,7 @@ window.Bridge = (function () {
     kill: (...a) => impl.kill(...a),
     killAll: () => impl.killAll(),
     harnessStatus: () => impl.harnessStatus(),
+    ollamaModels: () => impl.ollamaModels(),
     systemResources: () => impl.systemResources(),
   };
 })();

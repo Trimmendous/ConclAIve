@@ -14,6 +14,7 @@ pub fn run() {
             agent::agent_kill,
             agent::agent_kill_all,
             agent::harness_status,
+            agent::ollama_models,
             system::system_resources,
             agent::devlog,
         ])

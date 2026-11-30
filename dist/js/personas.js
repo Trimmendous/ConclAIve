@@ -30,16 +30,61 @@ window.Personas = (function () {
       { id: 'sonnet', label: 'Sonnet — balanced' },
       { id: 'haiku', label: 'Haiku — fastest' },
     ],
+    gemini: [
+      { id: 'auto', label: 'Auto — Gemini CLI picks' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite — fastest' },
+    ],
+    copilot: [
+      { id: 'auto', label: 'Auto — Copilot picks from your plan' },
+    ],
+    // Antigravity model ids carry their own effort level.
+    antigravity: [
+      { id: 'gemini-4-hydrogen-high', label: 'Gemini 4 Hydrogen (High)' },
+      { id: 'gemini-4-hydrogen-medium', label: 'Gemini 4 Hydrogen (Medium)' },
+      { id: 'gemini-3.8-flash-medium', label: 'Gemini 3.8 Flash (Medium)' },
+      { id: 'gemini-3.8-flash-low', label: 'Gemini 3.8 Flash (Low) — fastest' },
+      { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
+      { id: 'gpt-oss-120b-medium', label: 'GPT-OSS 120B (Medium)' },
+    ],
+    // Replaced at start-up by the models actually pulled into Ollama.
+    ollama: [
+      { id: 'llama3.2', label: 'Llama 3.2' },
+      { id: 'qwen3', label: 'Qwen 3' },
+      { id: 'gemma3', label: 'Gemma 3' },
+    ],
   };
 
   const DEFAULT_MODELS = {
     codex: 'gpt-5.6-terra',
     opencode: 'openai/gpt-5.6-terra',
     'claude-code': 'sonnet',
+    gemini: 'auto',
+    copilot: 'auto',
+    antigravity: 'gemini-3.8-flash-medium',
+    ollama: 'llama3.2',
   };
 
+  // Models found on this machine (Ollama's pulled models), listed first.
+  const localModels = {};
+
+  function setLocalModels(harness, ids) {
+    localModels[harness] = Array.isArray(ids) ? ids.filter((id) => typeof id === 'string' && id) : [];
+  }
+
+  /** True when `model` names one of the locally installed models (`x` matches `x:latest`). */
+  function hasLocalModel(harness, model) {
+    return (localModels[harness] || []).some((id) => id === model || id === `${model}:latest`);
+  }
+
   function modelsFor(harness) {
-    return MODELS_BY_HARNESS[harness] || MODELS_BY_HARNESS.codex;
+    const presets = MODELS_BY_HARNESS[harness] || MODELS_BY_HARNESS.codex;
+    const local = localModels[harness];
+    if (!local || !local.length) return presets;
+    return local
+      .map((id) => ({ id, label: `${id} — installed` }))
+      .concat(presets.filter((m) => !hasLocalModel(harness, m.id)));
   }
 
   function harnessOverrides() {
@@ -103,8 +148,9 @@ window.Personas = (function () {
   const DEFAULT_MODEL = 'sonnet';
 
   // How hard the model thinks. Harness adapters translate this to their native
-  // effort/variant control when supported; there are deliberately no sampling
-  // sliders because the three CLIs do not expose those controls consistently.
+  // effort/variant control when supported (Gemini CLI and Ollama have none);
+  // there are deliberately no sampling sliders because the CLIs do not expose
+  // those controls consistently.
   const EFFORTS = [
     { id: 'low', label: 'Low — fast, cheap' },
     { id: 'medium', label: 'Medium — default' },
@@ -389,6 +435,8 @@ window.Personas = (function () {
     MODELS_BY_HARNESS,
     DEFAULT_MODELS,
     modelsFor,
+    setLocalModels,
+    hasLocalModel,
     harnessOverride,
     effectiveHarness,
     setHarness,

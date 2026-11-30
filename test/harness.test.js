@@ -55,5 +55,27 @@ expect('no CLI means no harness', P.usableHarness('codex'), null);
 P.setInstalled(null);
 expect('unknown status hides nothing', P.isInstalled('opencode'), true);
 
+// The newer harnesses are first-class: they have presets and a default model.
+['gemini', 'copilot', 'antigravity', 'ollama'].forEach((id) => {
+  expect(`${id} is a known harness`, P.HARNESSES.includes(id), true);
+  expect(`${id} has a default model`, typeof P.DEFAULT_MODELS[id], 'string');
+  expect(`${id} lists its own presets`, P.modelsFor(id), P.MODELS_BY_HARNESS[id]);
+});
+P.setHarness(persona.id, 'gemini');
+expect('persona can pick Gemini CLI', P.effectiveHarness(persona, 'codex'), 'gemini');
+P.setModel(persona.id, 'gemini-2.5-pro', 'gemini');
+expect('Gemini model override is isolated', P.effectiveModel(persona, 'gemini'), 'gemini-2.5-pro');
+expect('Claude override survives a Gemini one', P.effectiveModel(persona, 'claude-code'), 'opus');
+
+// Ollama's pulled models come first and replace matching presets.
+P.setLocalModels('ollama', ['qwen3:0.6b', 'llama3.2:latest']);
+const ollamaIds = P.modelsFor('ollama').map((m) => m.id);
+expect('installed Ollama models come first', ollamaIds.slice(0, 2).join(','), 'qwen3:0.6b,llama3.2:latest');
+expect('a preset that is installed is not listed twice', ollamaIds.includes('llama3.2'), false);
+expect('name without a tag matches :latest', P.hasLocalModel('ollama', 'llama3.2'), true);
+expect('a model not pulled is not installed', P.hasLocalModel('ollama', 'gemma3'), false);
+P.setLocalModels('ollama', []);
+expect('no installed models falls back to presets', P.modelsFor('ollama'), P.MODELS_BY_HARNESS.ollama);
+
 console.log(failed ? `\n${failed} FAILED` : '\nall harness tests passed');
 process.exit(failed ? 1 : 0);

@@ -20,11 +20,7 @@
     verdict: true,
     harness: null, // Settled at start-up from the CLIs actually installed.
     harnessChosen: false,
-    harnessModels: {
-      codex: 'gpt-5.6-terra',
-      opencode: 'openai/gpt-5.6-terra',
-      'claude-code': 'sonnet',
-    },
+    harnessModels: Object.assign({}, Personas.DEFAULT_MODELS),
   };
 
   let settings = load(SETTINGS_KEY, DEFAULTS);
@@ -64,7 +60,15 @@
     return settings.harnessModels[id] || Personas.DEFAULT_MODELS[id];
   }
 
-  const HARNESS_LABELS = { codex: 'Codex', opencode: 'OpenCode', 'claude-code': 'Claude Code' };
+  const HARNESS_LABELS = {
+    codex: 'Codex',
+    opencode: 'OpenCode',
+    'claude-code': 'Claude Code',
+    gemini: 'Gemini CLI',
+    copilot: 'GitHub Copilot',
+    antigravity: 'Antigravity',
+    ollama: 'Ollama',
+  };
 
   /** Marks harnesses whose CLI is missing on this machine, and stops them being picked. */
   function markInstalled(select) {
@@ -80,7 +84,8 @@
   let noHarness = false;
 
   const NO_HARNESS_TEXT =
-    'ConclAIve runs its members through Claude Code (`claude`), Codex (`codex`) or OpenCode (`opencode`). ' +
+    'ConclAIve runs its members through Claude Code (`claude`), Codex (`codex`), OpenCode (`opencode`), ' +
+    'Gemini CLI (`gemini`), GitHub Copilot (`copilot`), Antigravity (`agy`) or Ollama (`ollama`). ' +
     'Install and sign in to at least one, then restart ConclAIve.';
 
   function showNoHarness() {
@@ -102,6 +107,7 @@
     Personas.setInstalled(status); // Unknown status counts every CLI as present.
 
     const present = Personas.installedHarnesses();
+    if (present.includes('ollama')) await loadOllamaModels();
     noHarness = present.length === 0;
     if (noHarness) {
       settings.harness = null;
@@ -119,6 +125,22 @@
     settings.harness = await chooseHarness(present);
     settings.harnessChosen = true;
     save();
+  }
+
+  /**
+   * Lists the models pulled into Ollama. If the stock default is not among
+   * them, the council uses the first installed one instead, for this run only,
+   * so a fresh install works without visiting Settings.
+   */
+  async function loadOllamaModels() {
+    let names = [];
+    try { names = await Bridge.ollamaModels(); } catch (e) { console.warn('ollama model list failed', e); }
+    Personas.setLocalModels('ollama', names);
+    const current = settings.harnessModels.ollama;
+    if (names.length && current === Personas.DEFAULT_MODELS.ollama
+        && !Personas.hasLocalModel('ollama', current)) {
+      settings.harnessModels.ollama = names[0];
+    }
   }
 
   /** Blocking first-run picker: resolves with the harness the chair clicked. */
